@@ -1,0 +1,38 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # 08:00 Costa Rica (UTC-6) = 14:00 UTC. Runs every 3 days.
+    - cron: "0 14 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call health endpoint
+        env:
+          KEEPALIVE_URL: ${{ secrets.KEEPALIVE_URL }}
+          SUPABASE_KEEPALIVE_TOKEN: ${{ secrets.SUPABASE_KEEPALIVE_TOKEN }}
+        run: |
+          if [ -z "${KEEPALIVE_URL}" ]; then
+            echo "KEEPALIVE_URL no esta configurado en GitHub Actions secrets."
+            exit 1
+          fi
+
+          if [ -z "${SUPABASE_KEEPALIVE_TOKEN}" ]; then
+            echo "SUPABASE_KEEPALIVE_TOKEN no esta configurado en GitHub Actions secrets."
+            exit 1
+          fi
+
+          if [[ "${KEEPALIVE_URL}" != https://* ]]; then
+            echo "KEEPALIVE_URL debe ser una URL publica que empiece con https://"
+            exit 1
+          fi
+
+          KEEPALIVE_URL="${KEEPALIVE_URL%/}"
+
+          curl --fail --show-error --silent \
+            --header "Authorization: Bearer ${SUPABASE_KEEPALIVE_TOKEN}" \
+            "${KEEPALIVE_URL}/api/health/supabase"
